@@ -5,6 +5,9 @@ on:
   push:
     branches: [ "main" ]
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,11 +26,19 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
+      # GitHub's Ubuntu runner already includes Android SDK.
+      # Avoid setup-android here because its sdkmanager bootstrap failed
+      # in the previous run.
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          set -euo pipefail
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "${ANDROID_HOME}/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Arrange uploaded files into Android project
         shell: bash
@@ -35,29 +46,9 @@ jobs:
           set -euo pipefail
           mkdir -p app/src/main/assets app/src/main/java/com/crownhc/attendance
 
-          # The first upload placed these files at the repository root.
           if [ -f index.html ]; then cp index.html app/src/main/assets/index.html; fi
           if [ -f AndroidManifest.xml ]; then cp AndroidManifest.xml app/src/main/AndroidManifest.xml; fi
           if [ -f MainActivity.java ]; then cp MainActivity.java app/src/main/java/com/crownhc/attendance/MainActivity.java; fi
-
-          cat > app/build.gradle <<'EOF'
-          plugins {
-              id 'com.android.application'
-          }
-
-          android {
-              namespace 'com.crownhc.attendance'
-              compileSdk 35
-
-              defaultConfig {
-                  applicationId 'com.crownhc.attendance'
-                  minSdk 23
-                  targetSdk 35
-                  versionCode 1
-                  versionName '1.0'
-              }
-          }
-          EOF
 
           test -f settings.gradle
           test -f build.gradle
@@ -66,10 +57,12 @@ jobs:
           test -f app/src/main/AndroidManifest.xml
           test -f app/src/main/java/com/crownhc/attendance/MainActivity.java
 
+          echo "Android project files are in place."
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Crown-Team-Attendance-APK
