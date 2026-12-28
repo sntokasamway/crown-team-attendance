@@ -353,7 +353,7 @@ function exportReportPDF(){
   <style>
   @page{size:A4 landscape;margin:10mm}
   *{box-sizing:border-box}body{font:12px/1.4 Arial,sans-serif;color:#17243a;margin:0}
-  .pdf-toolbar{position:sticky;top:0;display:flex;gap:10px;align-items:center;padding:10px 12px;margin:0 0 14px;background:#102b58;color:#fff;z-index:10}
+  .pdf-toolbar{position:sticky;top:0;display:flex;gap:10px;align-items:center;padding:10px 12px;margin:14px 0 14px;background:#102b58;color:#fff;z-index:10;border-radius:0 0 10px 10px;min-height:46px}
   .pdf-toolbar button{border:0;border-radius:7px;padding:8px 12px;font-size:18px;line-height:1;font-weight:900;background:#d8b75c;color:#102b58;margin-left:auto;cursor:pointer}
   @media print{.pdf-toolbar{display:none!important}}
   h1{font-size:20px;color:#102b58;margin:0 0 12px}h2{font-size:17px;color:#102b58;margin:0 0 8px}
@@ -383,10 +383,29 @@ function exportReportPDF(){
   <div class="pdf-toolbar"><span>PDF Report</span><button class="pdf-close" aria-label="Close PDF and return to app" title="Close PDF" onclick="closePdfView()">✕</button></div>
   <h1>CROWN TEAM ATTENDANCE</h1>${reportHTML}<p class="print-note">WITH GOD EVERYTHING IS POSSIBLE</p>
   <script>
+  const returnToAppUrl = (() => {
+    try {
+      if (window.opener && !window.opener.closed) return window.opener.location.href;
+    } catch(e) {}
+    return document.referrer || "/";
+  })();
   function closePdfView(){
-    try{if(window.opener&&!window.opener.closed){window.opener.focus();window.close();return;}}catch(e){}
-    try{window.close();}catch(e){}
-    setTimeout(()=>{if(!window.closed){location.href=window.location.href.replace(/#.*$/,"");}},250);
+    // The report was opened from the app. Close this report tab and reveal
+    // the still-open app tab, preserving its Reports page and selected leader.
+    try {
+      if (window.opener && !window.opener.closed) {
+        window.opener.focus();
+        window.close();
+        setTimeout(() => {
+          if (!window.closed) window.location.replace(returnToAppUrl);
+        }, 250);
+        return;
+      }
+    } catch(e) {}
+    try { window.close(); } catch(e) {}
+    setTimeout(() => {
+      if (!window.closed) window.location.replace(returnToAppUrl);
+    }, 250);
   }
   window.onload=()=>setTimeout(()=>{window.focus();window.print()},900);
   <\/script>
