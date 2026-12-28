@@ -135,7 +135,7 @@ footer{text-align:center;background:var(--navy);color:#e8d38d;font-weight:900;le
 
 <section class="panel" id="reports">
 <h2>Leader-wise Report</h2><div class="box">
-<div class="row report-controls"><div class="field"><label>Select leader</label><select id="reportLeader"></select></div><button class="secondary" id="previewReport" type="button">Preview Report</button><button class="primary" id="printReport" type="button">Download / Save PDF</button></div>
+<div class="row report-controls"><div class="field"><label>Select leader</label><select id="reportLeader"></select></div><button class="primary" id="printReport" type="button">Download / Save PDF</button></div>
 <div id="report"></div><p class="muted">Attendance percentage = Present ÷ total recorded meetings × 100. Leave is counted separately.</p>
 </div></section>
 </main>
@@ -155,6 +155,7 @@ if(!Array.isArray(data.meetingTypes))data.meetingTypes=["Open Meeting","GFP Meet
 if(!Array.isArray(data.meetings))data.meetings=[];
 data.meetings.forEach(m=>{if(m.type&&!data.meetingTypes.includes(m.type))data.meetingTypes.push(m.type)});
 let selected={};
+let editingMeetingIndex=null;
 const $=id=>document.getElementById(id);
 function persist(){localStorage.setItem("crownPrototypeData",JSON.stringify(data));render()}
 function showTab(t){
@@ -176,8 +177,26 @@ function renderStats(){
 function renderRecent(){
  $("recent").innerHTML=data.meetings.length?data.meetings.slice().reverse().slice(0,5).map(m=>{
  let values=Object.values(m.attendance||{}),p=values.filter(x=>x==="Present").length,a=values.filter(x=>x==="Absent").length,l=values.filter(x=>x==="Leave").length;
- return `<div class="leader"><div><b>${esc(m.type)}</b><div class="muted">${esc(m.date)}</div></div><div class="statuses"><span class="pill">P: ${p}</span><span class="pill">A: ${a}</span><span class="pill">L: ${l}</span></div></div>`;
+ const idx=data.meetings.indexOf(m);
+ return `<div class="leader"><div><b>${esc(m.type)}</b><div class="muted">${esc(m.date)}${m.notes?` · ${esc(m.notes)}`:""}</div></div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><div class="statuses"><span class="pill">P: ${p}</span><span class="pill">A: ${a}</span><span class="pill">L: ${l}</span></div><button class="secondary" data-edit-meeting="${idx}">Edit</button><button class="secondary danger" data-delete-meeting="${idx}">Delete</button></div></div>`;
  }).join(""):"<p class=muted>No meetings recorded yet.</p>";
+ $("recent").querySelectorAll("[data-edit-meeting]").forEach(b=>b.onclick=()=>{
+   const m=data.meetings[Number(b.dataset.editMeeting)];
+   if(!m)return;
+   editingMeetingIndex=Number(b.dataset.editMeeting);
+   $("saveMeeting").textContent="Update Meeting";
+   $("meetingDate").value=m.date||"";
+   $("meetingType").value=m.type||"";
+   $("meetingNotes").value=m.notes||"";
+   selected={...(m.attendance||{})};
+   renderAttendance();showTab("attendance");window.scrollTo({top:0,behavior:"smooth"});
+ });
+ $("recent").querySelectorAll("[data-delete-meeting]").forEach(b=>b.onclick=()=>{
+   const i=Number(b.dataset.deleteMeeting),m=data.meetings[i];
+   if(m&&confirm(`Delete ${m.type||"meeting"} on ${m.date}? This cannot be undone.`)){
+     data.meetings.splice(i,1);persist();
+   }
+ });
 }
 function renderMeetingTypeSelect(){
  let el=$("meetingType"),val=el.value;
@@ -214,8 +233,16 @@ $("saveMeeting").onclick=()=>{
  if(!data.leaders.length)return alert("Add at least one leader.");
  let type=$("meetingType").value;if(!type)return alert("Add a meeting type first.");
  let attendance={};data.leaders.forEach(n=>attendance[n]=selected[n]||"Present");
- let idx=data.meetings.findIndex(m=>m.date===date&&m.type===type);
  let record={date,type,notes:$("meetingNotes").value,attendance};
+ if(editingMeetingIndex!==null){
+   if(!data.meetings[editingMeetingIndex]){editingMeetingIndex=null;return alert("Meeting no longer exists. Please select it again.");}
+   data.meetings[editingMeetingIndex]=record;
+   editingMeetingIndex=null;
+   $("saveMeeting").textContent="Save Meeting";
+   selected={};$("meetingNotes").value="";persist();alert("Meeting attendance updated successfully.");
+   return;
+ }
+ let idx=data.meetings.findIndex(m=>m.date===date&&m.type===type);
  if(idx>=0){if(!confirm("This meeting already exists on this date. Replace attendance?"))return;data.meetings[idx]=record}else data.meetings.push(record);
  selected={};$("meetingNotes").value="";persist();alert("Meeting saved on this device.");
 };
@@ -305,6 +332,35 @@ function formatDate(date){const [y,m,d]=date.split("-").map(Number);return `${St
 
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function attr(s){return esc(s).replace(/`/g,"")}
+// Export the complete selected report through the browser PDF print service.
+function exportReportPDF(){
+  renderReport();
+  const reportHTML=$("report").innerHTML;
+  const heading=$("reportLeader").value==="__ALL__"?"All Leaders Attendance Report":$("reportLeader").selectedOptions[0]?.textContent+" Attendance Report";
+  const win=window.open("","_blank");
+  if(!win){alert("Pop-up blocked. Allow pop-ups for this site, then tap Download / Save PDF again.");return;}
+  win.document.open();
+  win.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(heading)}</title>
+  <style>
+  @page{size:A4 landscape;margin:10mm}
+  *{box-sizing:border-box}body{font:12px/1.4 Arial,sans-serif;color:#17243a;margin:0}
+  h1{font-size:20px;color:#102b58;margin:0 0 12px}h2{font-size:17px;color:#102b58;margin:0 0 8px}
+  .report-legend{display:flex;gap:18px;margin:8px 0 14px;font-weight:bold}
+  .pmark,.p{color:#247044;font-weight:900}.amark,.a{color:#a33d3d;font-weight:900}.lmark,.l{color:#85651c;font-weight:900}
+  table{width:100%;border-collapse:collapse;table-layout:auto}th,td{border:1px solid #cbd5e1;padding:6px 5px;text-align:center;font-size:9px}
+  th{background:#eef2f7;color:#334155}th:nth-child(2),td:nth-child(2){text-align:left;min-width:125px}
+  .pdf-only{display:table-cell!important}.pdf-summary{display:block!important;margin-top:16px;border-top:1px solid #ddd;padding-top:10px}
+  .report-title{margin:0 0 8px}.calendar-table-wrap{overflow:visible!important}
+  .print-note{font-size:10px;color:#64748b;margin-top:14px}
+  .pdf-only{display:table-cell!important}.pdf-summary{display:block!important}
+  tr{break-inside:avoid;page-break-inside:avoid}
+  </style></head><body><h1>CROWN TEAM ATTENDANCE</h1>${reportHTML}<p class="print-note">WITH GOD EVERYTHING IS POSSIBLE</p>
+  <script>window.onload=()=>setTimeout(()=>{window.focus();window.print()},900);<\/script>
+  </body></html>`);
+  win.document.close();
+}
+$("printReport").addEventListener("click",exportReportPDF);
+
 render();
 </script>
 </body>
