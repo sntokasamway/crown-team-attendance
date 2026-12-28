@@ -344,6 +344,9 @@ function exportReportPDF(){
   <style>
   @page{size:A4 landscape;margin:10mm}
   *{box-sizing:border-box}body{font:12px/1.4 Arial,sans-serif;color:#17243a;margin:0}
+  .pdf-toolbar{position:sticky;top:0;display:flex;gap:10px;align-items:center;padding:10px 12px;margin:0 0 14px;background:#102b58;color:#fff;z-index:10}
+  .pdf-toolbar button{border:0;border-radius:7px;padding:9px 14px;font-weight:700;background:#d8b75c;color:#102b58}
+  @media print{.pdf-toolbar{display:none!important}}
   h1{font-size:20px;color:#102b58;margin:0 0 12px}h2{font-size:17px;color:#102b58;margin:0 0 8px}
   .report-legend{display:flex;gap:18px;margin:8px 0 14px;font-weight:bold}
   .pmark,.p{color:#247044;font-weight:900}.amark,.a{color:#a33d3d;font-weight:900}.lmark,.l{color:#85651c;font-weight:900}
@@ -354,14 +357,22 @@ function exportReportPDF(){
   .calendar-table th:nth-child(2),.calendar-table td:nth-child(2){width:48mm!important;min-width:48mm!important;text-align:left;padding-left:5px}
   .calendar-table th:nth-child(n+3),.calendar-table td:nth-child(n+3){padding-left:2px;padding-right:2px}
   .pdf-only{display:table-cell!important}.pdf-summary{display:block!important;margin-top:16px;border-top:1px solid #ddd;padding-top:10px}
+  tfoot.pdf-only{display:table-footer-group!important}
+  tfoot.pdf-only tr{display:table-row!important}
+  tfoot.pdf-only th{display:table-cell!important;vertical-align:middle;white-space:nowrap;padding:7px 4px}
   .report-title{margin:0 0 8px}.calendar-table-wrap{overflow:visible!important}
   .print-note{font-size:10px;color:#64748b;margin-top:14px}
   .pdf-only{display:table-cell!important}.pdf-summary{display:block!important}
+  tfoot.pdf-only{display:table-footer-group!important}
+  tfoot.pdf-only tr{display:table-row!important}
+  tfoot.pdf-only th{display:table-cell!important;vertical-align:middle;white-space:nowrap;padding:7px 4px}
   .calendar-table{width:100%!important;table-layout:fixed!important}
   .calendar-table th:first-child,.calendar-table td:first-child{width:9mm!important;min-width:9mm!important;max-width:9mm!important}
   .calendar-table th:nth-child(2),.calendar-table td:nth-child(2){width:48mm!important;min-width:48mm!important}
   tr{break-inside:avoid;page-break-inside:avoid}
-  </style></head><body><h1>CROWN TEAM ATTENDANCE</h1>${reportHTML}<p class="print-note">WITH GOD EVERYTHING IS POSSIBLE</p>
+  </style></head><body>
+  <div class="pdf-toolbar"><button onclick="try{window.close()}catch(e){};setTimeout(()=>{if(!window.closed)history.back()},150)">← Back to App</button><span>PDF Report</span></div>
+  <h1>CROWN TEAM ATTENDANCE</h1>${reportHTML}<p class="print-note">WITH GOD EVERYTHING IS POSSIBLE</p>
   <script>window.onload=()=>setTimeout(()=>{window.focus();window.print()},900);<\/script>
   </body></html>`);
   win.document.close();
