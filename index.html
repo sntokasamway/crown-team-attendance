@@ -353,7 +353,7 @@ function exportReportPDF(){
   overlay.id="pdfReportOverlay";
   overlay.innerHTML=`
     <div class="pdf-toolbar">
-      <button type="button" id="downloadPdfReport" class="pdf-download" aria-label="Download PDF" title="Download PDF">⬇ Download PDF</button>
+      <button type="button" id="downloadPdfReport" class="pdf-download" aria-label="Download JPEG" title="Download JPEG">⬇ Download JPEG</button>
       <span>PDF Report</span>
       <button type="button" id="closePdfReport" class="pdf-close" aria-label="Close PDF and return to Reports" title="Close PDF">✕</button>
     </div>
@@ -418,34 +418,44 @@ function exportReportPDF(){
     if(!btn||!report)return;
     const original=btn.innerHTML;
     btn.disabled=true;
-    btn.innerHTML="Preparing PDF…";
+    btn.innerHTML="Preparing JPEG…";
     try{
-      // Load the PDF generator only when the user taps Download.
-      if(typeof window.html2pdf!=="function"){
+      // Load html2canvas on demand, then export the complete visible report as one JPEG.
+      if(typeof window.html2canvas!=="function"){
         await new Promise((resolve,reject)=>{
           const script=document.createElement("script");
-          script.src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+          script.src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
           script.onload=resolve;
-          script.onerror=()=>reject(new Error("PDF library could not be loaded. Check your internet connection and try again."));
+          script.onerror=()=>reject(new Error("Image export library could not be loaded. Check your internet connection and try again."));
           document.head.appendChild(script);
         });
       }
-      const clone=report.cloneNode(true);
-      clone.style.width="277mm";
-      clone.style.maxWidth="277mm";
-      clone.style.background="#ffffff";
-      clone.style.padding="0";
-      const opt={
-        margin:[8,8,8,8],
-        filename:"Crown-Team-Attendance-Report.pdf",
-        image:{type:"jpeg",quality:0.98},
-        html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollY:0},
-        jsPDF:{unit:"mm",format:"a4",orientation:"landscape"},
-        pagebreak:{mode:["css","legacy"]}
-      };
-      await window.html2pdf().set(opt).from(clone).save();
+
+      const canvas=await window.html2canvas(report,{
+        scale:2,
+        useCORS:true,
+        backgroundColor:"#ffffff",
+        logging:false,
+        scrollX:0,
+        scrollY:0,
+        windowWidth:Math.max(document.documentElement.clientWidth,report.scrollWidth),
+        windowHeight:Math.max(document.documentElement.clientHeight,report.scrollHeight)
+      });
+
+      const blob=await new Promise((resolve,reject)=>{
+        canvas.toBlob(result=>result?resolve(result):reject(new Error("JPEG image could not be created.")),"image/jpeg",0.95);
+      });
+
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement("a");
+      link.href=url;
+      link.download="Crown-Team-Attendance-Report.jpg";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
     }catch(err){
-      alert("PDF download nahi ho paya. Internet check karke dobara try karein.\n"+(err&&err.message?err.message:""));
+      alert("JPEG download nahi ho paya. Internet check karke dobara try karein.\n"+(err&&err.message?err.message:""));
     }finally{
       btn.disabled=false;
       btn.innerHTML=original;
