@@ -283,11 +283,136 @@ function renderReport(){
  <div class="report-legend"><span class="green">P = Present</span><span style="color:#a33d3d">A = Absent</span><span class="gold">L = Leave</span></div>${calendar||'<p class="muted">No attendance records available.</p>'}
  </div>`;
 }
-$("reportLeader").onchange=renderReport;
-$("printReport").onclick=()=>{renderReport();window.print()};
+
+function renderReportOptions() {
+  const el = $("reportLeader");
+  const oldValue = el.value;
+
+  el.innerHTML =
+    `<option value="__ALL__">All Leaders Data</option>` +
+    data.leaders.map(n =>
+      `<option value="${attr(n)}">${esc(n)}</option>`
+    ).join("");
+
+  el.value = data.leaders.includes(oldValue)
+    ? oldValue
+    : "__ALL__";
+
+  if (!el.value) el.value = "__ALL__";
+}
+
+function buildOneLeaderReport(n) {
+  let ms = data.meetings
+    .filter(m => m.attendance && m.attendance[n])
+    .slice()
+    .sort((x, y) => x.date.localeCompare(y.date));
+
+  let p = ms.filter(m => m.attendance[n] === "Present").length;
+  let a = ms.filter(m => m.attendance[n] === "Absent").length;
+  let l = ms.filter(m => m.attendance[n] === "Leave").length;
+  let pct = ms.length ? Math.round(p / ms.length * 100) : 0;
+
+  let months = [...new Set(ms.map(m => m.date.slice(0, 7)))];
+
+  let calendar = months.map(month => {
+    let [yy, mm] = month.split("-").map(Number);
+
+    let records = ms.filter(m => m.date.startsWith(month));
+
+    let cells = records.map(m => {
+      let day = Number(m.date.slice(8, 10));
+      let code = {
+        Present: "P",
+        Absent: "A",
+        Leave: "L"
+      }[m.attendance[n]];
+
+      return `<div class="report-day">
+        <div class="num">${day} ${new Date(yy, mm - 1, day)
+          .toLocaleString("en", {weekday:"short"})}</div>
+        <div class="mark">${code}</div>
+      </div>`;
+    }).join("");
+
+    return `<div class="report-month">
+      <h3>${new Date(yy, mm - 1, 1)
+        .toLocaleString("en", {month:"long",year:"numeric"})}</h3>
+      <div class="report-calendar">${cells}</div>
+    </div>`;
+  }).join("");
+
+  return `<div class="leader-report">
+    <h2>${esc(n)} — Attendance Report</h2>
+
+    <div class="grid">
+      <div class="card stat">
+        <span>Total meetings</span><strong>${ms.length}</strong>
+      </div>
+      <div class="card stat">
+        <span>Present (P)</span><strong class="green">${p}</strong>
+      </div>
+      <div class="card stat">
+        <span>Absent (A)</span><strong>${a}</strong>
+      </div>
+      <div class="card stat">
+        <span>Leave (L)</span><strong class="gold">${l}</strong>
+      </div>
+    </div>
+
+    <div class="box" style="margin-top:14px">
+      <h3>Attendance percentage</h3>
+      <strong style="font-size:34px;color:var(--green)">${pct}%</strong>
+    </div>
+
+    <div class="box" style="margin-top:14px">
+      <h3>Attendance Calendar — P / A / L</h3>
+      <div class="report-legend">
+        <span class="green">P = Present</span>
+        <span style="color:#a33d3d">A = Absent</span>
+        <span class="gold">L = Leave</span>
+      </div>
+      ${calendar || '<p class="muted">No attendance records.</p>'}
+    </div>
+  </div>`;
+}
+
+function renderReport() {
+  const selected = $("reportLeader").value;
+
+  if (!data.leaders.length) {
+    $("report").innerHTML = "<p>No leaders added yet.</p>";
+    return;
+  }
+
+  if (selected === "__ALL__") {
+    $("report").innerHTML =
+      `<h2>All Leaders — Complete Attendance Report</h2>` +
+      data.leaders.map(n => buildOneLeaderReport(n)).join("");
+  } else {
+    $("report").innerHTML = buildOneLeaderReport(selected);
+  }
+}
+
+$("reportLeader").onchange = renderReport;
+
+$("printReport").onclick = () => {
+  renderReport();
+  window.print();
+};
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function attr(s){return esc(s).replace(/`/g,"")}
 render();
 </script>
 </body>
 </html>
+@media print {
+  .leader-report {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .leader-report:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
