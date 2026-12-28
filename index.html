@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crown Team Attendance — Prototype</title>
+<style>
+:root{--navy:#102b58;--blue:#244a7e;--gold:#d8b75c;--ink:#17243a;--muted:#68758a;--bg:#f3f6fb;--line:#e2e8f0;--green:#247044;--red:#a33d3d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#102b58,#1c477c);color:white;padding:22px max(18px,calc((100% - 1100px)/2));box-shadow:0 4px 18px #102b5822}
+.brand{display:flex;align-items:center;gap:12px}.crown{font-size:30px;color:var(--gold)}h1{font-size:21px;margin:0;letter-spacing:.7px}header small{color:#e8d38d;letter-spacing:1.5px;font-weight:800}
+.wrap{max-width:1100px;margin:22px auto;padding:0 16px}.tabs{display:flex;gap:7px;overflow:auto;background:white;padding:8px;border:1px solid var(--line);border-radius:14px;margin-bottom:18px}
+.tabs button{border:0;background:transparent;color:var(--blue);font-weight:750;padding:11px 16px;border-radius:9px;white-space:nowrap;cursor:pointer}.tabs button.active{background:var(--gold);color:var(--navy)}
+.panel{display:none}.panel.active{display:block}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card,.box{background:white;border:1px solid var(--line);border-radius:15px;padding:17px;box-shadow:0 3px 12px #1c315008}.stat span{color:var(--muted);font-size:13px;font-weight:650}.stat strong{display:block;font-size:30px;color:var(--navy);margin-top:6px}.gold{color:#82651b!important}.green{color:var(--green)!important}
+h2{font-size:20px;color:var(--navy);margin:0 0 14px}h3{font-size:16px;margin:0 0 10px;color:var(--navy)}.muted{color:var(--muted);font-size:13px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:6px;margin:10px 0;min-width:170px;flex:1}label{font-size:13px;font-weight:750;color:#41516a}input,select,textarea{width:100%;border:1px solid #ccd6e4;border-radius:9px;padding:11px;background:white;color:var(--ink);font:inherit}button.primary{border:0;border-radius:9px;background:var(--navy);color:white;font-weight:750;padding:11px 16px;cursor:pointer}button.secondary{border:1px solid var(--line);border-radius:9px;background:white;color:var(--blue);font-weight:700;padding:9px 12px;cursor:pointer}button.danger{color:var(--red);border-color:#f0d5d5}.leader{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.leader:last-child{border:0}.statuses{display:flex;gap:5px;flex-wrap:wrap}.statuses button{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:white;color:var(--muted);font-weight:700;cursor:pointer}.statuses button.sel[data-s="Present"]{background:#e6f4eb;color:#21663b;border-color:#b9dfc6}.statuses button.sel[data-s="Absent"]{background:#fbeaea;color:#9b3737;border-color:#efc6c6}.statuses button.sel[data-s="Leave"]{background:#fff5dc;color:#85651c;border-color:#ecd89c}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line);font-size:14px}th{color:var(--muted);font-size:12px;text-transform:uppercase}.pill{display:inline-block;border-radius:99px;padding:4px 9px;font-size:12px;font-weight:800;background:#edf2fa;color:var(--blue)}.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.day{background:#f6f8fb;border-radius:8px;min-height:45px;padding:8px;text-align:center}.day.has{background:#f8edc9;color:#624b10;font-weight:850;border:1px solid var(--gold)}.day.head{background:transparent;min-height:20px;color:var(--muted);font-size:12px;font-weight:800}
+footer{text-align:center;background:var(--navy);color:#e8d38d;font-weight:900;letter-spacing:1px;padding:14px;margin-top:28px}
+.report-month{margin-top:16px;page-break-inside:avoid}.report-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.report-day{min-height:58px;border:1px solid var(--line);border-radius:7px;padding:5px;text-align:center;background:#fff}.report-day.empty{border:0;background:transparent}.report-day .num{font-size:12px;color:var(--muted)}.report-day .mark{font-size:16px;font-weight:900;margin-top:3px}.mark.P{color:#247044}.mark.A{color:#a33d3d}.mark.L{color:#85651c}.report-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;font-weight:800}
+@media print{body{background:white}.tabs,header,footer,#reports>.box>.row,#reports>.box>p{display:none!important}.wrap{margin:0;padding:0;max-width:none}.panel{display:none!important}#reports{display:block!important}#reports h2{margin-bottom:10px}.box{box-shadow:none;border:0;padding:0}.report-month{break-inside:avoid}.report-day{min-height:48px}}
+
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.wrap{margin:14px auto}.card,.box{padding:14px}h1{font-size:18px}}@media(max-width:420px){.statuses button{padding:6px 8px;font-size:12px}.grid{gap:8px}}
+</style>
+</head>
+<body>
+<header><div class="welcome" style="text-align:center;font-size:clamp(19px,3vw,27px);font-weight:900;color:#f4d77d;margin-bottom:12px">Welcome Crown HC &amp; Ramesh Yadav 🙏🏻</div><div class="brand"><div class="crown">♛</div><div><h1>CROWN TEAM ATTENDANCE</h1><small>TEAM ATTENDANCE MANAGEMENT</small></div></div></header>
+<main class="wrap">
+<nav class="tabs" id="tabs"><button class="active" data-tab="dashboard">Dashboard</button><button data-tab="attendance">Attendance</button><button data-tab="leaders">Leaders</button><button data-tab="meetingTypes">Meeting Types</button><button data-tab="calendar">Calendar</button><button data-tab="reports">Reports</button></nav>
+<section class="panel active" id="dashboard">
+<div class="row"><h2>Dashboard</h2><span class="pill">PROTOTYPE · SAMPLE DATA</span></div>
+<div class="grid" id="stats"></div>
+<div class="box" style="margin-top:14px"><div class="row"><h3>Recent Meetings</h3><button class="primary" onclick="showTab('attendance')">＋ Mark attendance</button></div><div id="recent"></div></div>
+</section>
+<section class="panel" id="attendance">
+<h2>Create / Mark Meeting</h2><div class="box">
+<div class="row"><div class="field"><label>Meeting type</label><select id="meetingType"><option>Open Meeting</option><option>GFP Meeting</option></select></div><div class="field"><label>Meeting date</label><input id="meetingDate" type="date"></div></div>
+<div class="field"><label>Notes (optional)</label><input id="meetingNotes" placeholder="Meeting notes"></div>
+<h3 style="margin-top:18px">Leader attendance</h3><div id="attendanceList"></div>
+<div class="row" style="margin-top:16px"><span class="muted">Select Present, Absent or Leave for each leader.</span><button class="primary" id="saveMeeting">Save meeting</button></div>
+</div></section>
+<section class="panel" id="leaders">
+<h2>Manage Team Leaders</h2><div class="box"><div class="row"><div class="field"><label>Leader name</label><input id="newLeader" placeholder="Enter leader name"></div><button class="primary" id="addLeader">＋ Add leader</button></div><div id="leaderList"></div></div>
+</section>
+<section class="panel" id="meetingTypes">
+<h2>Manage Meeting Types</h2>
+<div class="box">
+  <p class="muted">Add, rename or delete meeting categories. Deleting a type will not remove previously saved meeting or attendance records.</p>
+  <div class="row"><div class="field"><label>New meeting type</label><input id="newMeetingType" placeholder="e.g. Training Meeting"></div><button class="primary" id="addMeetingType">＋ Add meeting type</button></div>
+  <div id="meetingTypeList"></div>
+</div>
+</section>
+<section class="panel" id="calendar">
+<h2>Meeting Calendar</h2><div class="box"><div class="row"><button class="secondary" id="prevMonth">← Previous</button><h3 id="monthTitle"></h3><button class="secondary" id="nextMonth">Next →</button></div><div class="calendar" id="calendarGrid" style="margin-top:14px"></div><p class="muted">Gold dates indicate a saved meeting. Select a date to view its meetings.</p><div id="dateMeetings"></div></div>
+</section>
+<section class="panel" id="reports">
+<h2>Leader-wise Report</h2><div class="box"><div class="row"><div class="field"><label>Select leader</label><select id="reportLeader"></select></div><button class="primary" id="printReport">Print / Save PDF</button></div><div id="report"></div><p class="muted">Attendance percentage = Present ÷ total recorded meetings × 100. Leave is counted separately.</p></div>
+</section>
+</main><footer>WITH GOD EVERYTHING IS POSSIBLE</footer>
+<script>
+const initial={leaders:["Rahul","Amit","Vikas","Sandeep"],meetingTypes:["Open Meeting","GFP Meeting"],meetings:[{date:"2026-12-28",type:"Open Meeting",notes:"Sample meeting",attendance:{Rahul:"Present",Amit:"Absent",Vikas:"Leave",Sandeep:"Present"}}]};
+let data=JSON.parse(localStorage.getItem("crownPrototypeData")||"null")||initial;
+if(!Array.isArray(data.meetingTypes)) data.meetingTypes=["Open Meeting","GFP Meeting"];
+data.meetings.forEach(m=>{if(m.type&&!data.meetingTypes.includes(m.type)) data.meetingTypes.push(m.type)});
+let selected={},calDate=new Date(2026,11,1);
+const $=id=>document.getElementById(id);
+function persist(){localStorage.setItem("crownPrototypeData",JSON.stringify(data));render()}
+function showTab(t){document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===t));if(t==="calendar")renderCalendar();if(t==="reports")renderReport();if(t==="meetingTypes")renderMeetingTypes()}
+$("tabs").addEventListener("click",e=>{if(e.target.dataset.tab)showTab(e.target.dataset.tab)});
+$("meetingDate").value="2026-12-28";
+function render(){renderStats();renderRecent();renderMeetingTypeSelect();renderAttendance();renderLeaders();renderMeetingTypes();renderReportOptions();renderCalendar()}
+function renderStats(){let m=data.meetings,all=m.flatMap(x=>Object.values(x.attendance)),p=all.filter(x=>x==="Present").length,a=all.filter(x=>x==="Absent").length,l=all.filter(x=>x==="Leave").length;$("stats").innerHTML=[["Total Leaders",data.leaders.length,""],["Total Meetings",m.length,"gold"],["Present Marks",p,"green"],["Absent Marks",a,""]].map(x=>`<div class="card stat"><span>${x[0]}</span><strong class="${x[2]}">${x[1]}</strong></div>`).join("")}
+function renderRecent(){$("recent").innerHTML=data.meetings.length?data.meetings.slice().reverse().slice(0,5).map(m=>`<div class="leader"><div><b>${m.type}</b><div class="muted">${m.date}${m.notes?" · "+esc(m.notes):""}</div></div><span class="pill">${Object.values(m.attendance).filter(x=>x==="Present").length} present</span></div>`).join(""):"<p class=muted>No meetings recorded yet.</p>"}
+function renderMeetingTypeSelect(){
+ let el=$("meetingType"),val=el.value;
+ el.innerHTML=data.meetingTypes.map(t=>`<option value="${attr(t)}">${esc(t)}</option>`).join("");
+ if(data.meetingTypes.includes(val))el.value=val;
+}
+function renderMeetingTypes(){
+ $("meetingTypeList").innerHTML=data.meetingTypes.map((t,i)=>`<div class="leader"><div><b>${esc(t)}</b><div class="muted">${data.meetings.filter(m=>m.type===t).length} saved meeting(s)</div></div><div class="row" style="justify-content:flex-end"><button class="secondary" data-edit-type="${i}">Edit</button><button class="secondary danger" data-delete-type="${i}">Delete</button></div></div>`).join("")||"<p class=muted>No meeting types added yet.</p>";
+ $("meetingTypeList").querySelectorAll("[data-edit-type]").forEach(b=>b.onclick=()=>{
+   let i=+b.dataset.editType,old=data.meetingTypes[i],next=prompt("Edit meeting type name:",old);
+   if(next===null)return;next=next.trim();if(!next)return alert("Meeting type name cannot be empty.");
+   if(data.meetingTypes.some((x,j)=>j!==i&&x.toLowerCase()===next.toLowerCase()))return alert("This meeting type already exists.");
+   data.meetingTypes[i]=next;data.meetings.forEach(m=>{if(m.type===old)m.type=next});persist();
+ });
+ $("meetingTypeList").querySelectorAll("[data-delete-type]").forEach(b=>b.onclick=()=>{
+   let i=+b.dataset.deleteType,t=data.meetingTypes[i],used=data.meetings.some(m=>m.type===t);
+   let msg=used?`Delete "${t}" from the available list? Previously saved meetings and attendance records will remain unchanged.`:`Delete "${t}"?`;
+   if(confirm(msg)){data.meetingTypes.splice(i,1);persist()}
+ });
+}
+$("addMeetingType").onclick=()=>{
+ let t=$("newMeetingType").value.trim();if(!t)return alert("Enter a meeting type name.");
+ if(data.meetingTypes.some(x=>x.toLowerCase()===t.toLowerCase()))return alert("Meeting type already exists.");
+ data.meetingTypes.push(t);$("newMeetingType").value="";persist();
+};
+function renderAttendance(){let html=data.leaders.map(n=>{let s=selected[n]||"Present";return `<div class="leader"><b>${esc(n)}</b><div class="statuses">${["Present","Absent","Leave"].map(v=>`<button data-name="${attr(n)}" data-status="${v}" data-s="${v}" class="${s===v?"sel":""}">${v}</button>`).join("")}</div></div>`}).join("");$("attendanceList").innerHTML=html||"<p class=muted>Add leaders first.</p>";$("attendanceList").querySelectorAll("button").forEach(b=>b.onclick=()=>{selected[b.dataset.name]=b.dataset.status;renderAttendance()})}
+$("saveMeeting").onclick=()=>{let date=$("meetingDate").value;if(!date)return alert("Please select a date.");if(!data.leaders.length)return alert("Add at least one leader.");let type=$("meetingType").value;if(!type)return alert("Please add a meeting type first.");let attendance={};data.leaders.forEach(n=>attendance[n]=selected[n]||"Present");let idx=data.meetings.findIndex(m=>m.date===date&&m.type===type);let record={date,type,notes:$("meetingNotes").value,attendance};if(idx>=0){if(!confirm("This meeting type already exists on this date. Replace its attendance?"))return;data.meetings[idx]=record}else data.meetings.push(record);selected={};$("meetingNotes").value="";persist();alert("Prototype meeting saved on this device.")};
+function renderLeaders(){$("leaderList").innerHTML=data.leaders.map((n,i)=>`<div class="leader"><b>${esc(n)}</b><button class="secondary danger" data-i="${i}">Delete</button></div>`).join("")||"<p class=muted>No leaders yet.</p>";$("leaderList").querySelectorAll("button").forEach(b=>b.onclick=()=>{let n=data.leaders[+b.dataset.i];if(confirm("Delete "+n+" and their attendance history?")){data.leaders.splice(+b.dataset.i,1);data.meetings.forEach(m=>delete m.attendance[n]);persist()}})}
+$("addLeader").onclick=()=>{let n=$("newLeader").value.trim();if(!n)return;if(data.leaders.some(x=>x.toLowerCase()===n.toLowerCase()))return alert("Leader already exists.");data.leaders.push(n);$("newLeader").value="";persist()};
+function renderCalendar(){let y=calDate.getFullYear(),mo=calDate.getMonth(),first=new Date(y,mo,1).getDay(),days=new Date(y,mo+1,0).getDate();$("monthTitle").textContent=calDate.toLocaleString("en",{month:"long",year:"numeric"});let headers=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>`<div class="day head">${d}</div>`).join("");let cells=Array(first).fill("<div></div>").join("");for(let d=1;d<=days;d++){let key=`${y}-${String(mo+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`,has=data.meetings.some(m=>m.date===key);cells+=`<button class="day ${has?"has":""}" data-date="${key}">${d}</button>`}$("calendarGrid").innerHTML=headers+cells;$("calendarGrid").querySelectorAll("button").forEach(b=>b.onclick=()=>{let ms=data.meetings.filter(m=>m.date===b.dataset.date);$("dateMeetings").innerHTML=`<h3>${b.dataset.date}</h3>`+(ms.length?ms.map(m=>`<p><b>${m.type}</b> — ${Object.values(m.attendance).filter(x=>x==="Present").length} present</p>`).join(""):"<p class=muted>No meeting on this date.</p>")})}
+$("prevMonth").onclick=()=>{calDate.setMonth(calDate.getMonth()-1);renderCalendar()};$("nextMonth").onclick=()=>{calDate.setMonth(calDate.getMonth()+1);renderCalendar()};
+function renderReportOptions(){let val=$("reportLeader").value;$("reportLeader").innerHTML=data.leaders.map(n=>`<option>${esc(n)}</option>`).join("");if(data.leaders.includes(val))$("reportLeader").value=val}
+function renderReport(){
+ let n=$("reportLeader").value;
+ if(!n){$("report").innerHTML="<p class=muted>Add a leader to see report.</p>";return}
+ let ms=data.meetings.filter(m=>m.attendance[n]).slice().sort((x,y)=>x.date.localeCompare(y.date));
+ let p=ms.filter(m=>m.attendance[n]==="Present").length,a=ms.filter(m=>m.attendance[n]==="Absent").length,l=ms.filter(m=>m.attendance[n]==="Leave").length,pct=ms.length?Math.round(p/ms.length*100):0;
+ let months=[...new Set(ms.map(m=>m.date.slice(0,7)))];
+ let calendar=months.map(month=>{
+   let [yy,mm]=month.split("-").map(Number);
+   let attendedDates=ms.filter(m=>m.date.startsWith(month)).reduce((acc,m)=>{
+     (acc[m.date] ||= []).push(m); return acc;
+   },{});
+   let cells=Object.keys(attendedDates).sort().map(key=>{
+     let records=attendedDates[key],day=Number(key.slice(8,10));
+     let codes=[...new Set(records.map(m=>({Present:"P",Absent:"A",Leave:"L"}[m.attendance[n]])))].filter(Boolean);
+     let titles=records.map(m=>`${m.type}: ${m.attendance[n]}`).join(" | ");
+     return `<div class="report-day" title="${attr(titles)}"><div class="num">${day} ${new Date(yy,mm-1,day).toLocaleString("en",{weekday:"short"})}</div><div class="mark">${codes.map(c=>`<span class="mark ${c}">${c}</span>`).join(" ")}</div></div>`;
+   }).join("");
+   return `<div class="report-month"><h3>${new Date(yy,mm-1,1).toLocaleString("en",{month:"long",year:"numeric"})}</h3><div class="report-calendar">${cells}</div></div>`;
+ }).join("");
+ $("report").innerHTML=`<h3>${esc(n)} — Attendance Report</h3><div class="grid"><div class="card stat"><span>Total meetings</span><strong>${ms.length}</strong></div><div class="card stat"><span>Present (P)</span><strong class="green">${p}</strong></div><div class="card stat"><span>Absent (A)</span><strong>${a}</strong></div><div class="card stat"><span>Leave (L)</span><strong class="gold">${l}</strong></div></div><div class="box" style="margin-top:14px"><h3>Attendance percentage</h3><strong style="font-size:34px;color:var(--green)">${pct}%</strong><div class="muted">${p} present out of ${ms.length} recorded meetings</div></div><div class="box" style="margin-top:14px"><h3>Attendance Calendar — Only dates with P / A / L</h3><div class="report-legend"><span class="green">P = Present</span><span style="color:#a33d3d">A = Absent</span><span class="gold">L = Leave</span></div>${calendar||'<p class="muted">No attendance records available.</p>'}</div>`;
+}
+$("reportLeader").onchange=renderReport;$("printReport").onclick=()=>{renderReport();if(window.AndroidBridge&&AndroidBridge.printPage){AndroidBridge.printPage()}else{window.print()}};
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}function attr(s){return esc(s).replace(/`/g,"")}
+render();
+</script>
+</body></html>
