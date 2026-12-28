@@ -368,7 +368,7 @@ function exportReportPDF(){
   style.id="pdfReportOverlayStyle";
   style.textContent=`
     #pdfReportOverlay{position:fixed;inset:0;z-index:99999;overflow:auto;background:#fff;color:#17243a;font:12px/1.4 Arial,sans-serif;padding:0 0 24px}
-    #pdfReportOverlay .pdf-toolbar{position:sticky;top:0;display:flex;align-items:center;gap:10px;min-height:58px;padding:10px 18px;margin:0 0 16px;background:#102b58;color:#fff;z-index:2}
+    #pdfReportOverlay .pdf-toolbar{position:sticky;top:0;display:flex;align-items:center;gap:10px;min-height:130px;padding:72px 18px 12px;margin:0 0 16px;background:#102b58;color:#fff;z-index:2;box-sizing:border-box}
     #pdfReportOverlay .pdf-toolbar button{border:0;border-radius:9px;min-height:42px;background:#d8b75c;color:#102b58;font-size:17px;font-weight:900;line-height:1;cursor:pointer;touch-action:manipulation;padding:8px 13px}
     #pdfReportOverlay .pdf-toolbar .pdf-download{margin-right:auto;font-size:14px}
     #pdfReportOverlay .pdf-toolbar .pdf-close{margin-left:auto;width:48px;padding:6px;font-size:25px}
@@ -412,9 +412,44 @@ function exportReportPDF(){
     document.getElementById("reports")?.scrollIntoView({block:"start"});
   });
 
-  document.getElementById("downloadPdfReport").addEventListener("click",()=>{
-    // Opens the Android/Chrome print sheet; choose "Save as PDF" to store it on the phone.
-    window.print();
+  document.getElementById("downloadPdfReport").addEventListener("click",async()=>{
+    const btn=document.getElementById("downloadPdfReport");
+    const report=document.querySelector("#pdfReportOverlay .pdf-report-content");
+    if(!btn||!report)return;
+    const original=btn.innerHTML;
+    btn.disabled=true;
+    btn.innerHTML="Preparing PDF…";
+    try{
+      // Load the PDF generator only when the user taps Download.
+      if(typeof window.html2pdf!=="function"){
+        await new Promise((resolve,reject)=>{
+          const script=document.createElement("script");
+          script.src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+          script.onload=resolve;
+          script.onerror=()=>reject(new Error("PDF library could not be loaded. Check your internet connection and try again."));
+          document.head.appendChild(script);
+        });
+      }
+      const clone=report.cloneNode(true);
+      clone.style.width="277mm";
+      clone.style.maxWidth="277mm";
+      clone.style.background="#ffffff";
+      clone.style.padding="0";
+      const opt={
+        margin:[8,8,8,8],
+        filename:"Crown-Team-Attendance-Report.pdf",
+        image:{type:"jpeg",quality:0.98},
+        html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollY:0},
+        jsPDF:{unit:"mm",format:"a4",orientation:"landscape"},
+        pagebreak:{mode:["css","legacy"]}
+      };
+      await window.html2pdf().set(opt).from(clone).save();
+    }catch(err){
+      alert("PDF download nahi ho paya. Internet check karke dobara try karein.\n"+(err&&err.message?err.message:""));
+    }finally{
+      btn.disabled=false;
+      btn.innerHTML=original;
+    }
   });
 }
 $("printReport").addEventListener("click",exportReportPDF);
