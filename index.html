@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Crown Team Attendance — Prototype</title>
+<title>Crown Team Attendance</title>
 <style>
 :root{--navy:#102b58;--blue:#244a7e;--gold:#d8b75c;--ink:#17243a;--muted:#68758a;--bg:#f3f6fb;--line:#e2e8f0;--green:#247044;--red:#a33d3d}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
-header{background:linear-gradient(120deg,#102b58,#1c477c);color:white;padding:22px max(18px,calc((100% - 1100px)/2));box-shadow:0 4px 18px #102b5822}
+header{background:linear-gradient(120deg,#102b58,#1c477c);color:white;padding:42px max(18px,calc((100% - 1100px)/2)) 22px;box-shadow:0 4px 18px #102b5822}
 .brand{display:flex;align-items:center;gap:12px}.crown{font-size:30px;color:var(--gold)}h1{font-size:21px;margin:0;letter-spacing:.7px}header small{color:#e8d38d;letter-spacing:1.5px;font-weight:800}
 .wrap{max-width:1100px;margin:22px auto;padding:0 16px}.tabs{display:flex;gap:7px;overflow:auto;background:white;padding:8px;border:1px solid var(--line);border-radius:14px;margin-bottom:18px}
 .tabs button{border:0;background:transparent;color:var(--blue);font-weight:750;padding:11px 16px;border-radius:9px;white-space:nowrap;cursor:pointer}.tabs button.active{background:var(--gold);color:var(--navy)}
@@ -22,11 +22,11 @@ footer{text-align:center;background:var(--navy);color:#e8d38d;font-weight:900;le
 </style>
 </head>
 <body>
-<header><div class="welcome" style="text-align:center;font-size:clamp(19px,3vw,27px);font-weight:900;color:#f4d77d;margin-bottom:12px">Welcome Crown HC &amp; Ramesh Yadav 🙏🏻</div><div class="brand"><div class="crown">♛</div><div><h1>CROWN TEAM ATTENDANCE</h1><small>TEAM ATTENDANCE MANAGEMENT</small></div></div></header>
+<header><div class="welcome" style="text-align:center;font-size:clamp(22px,3.5vw,29px);font-weight:950;color:#f4d77d;margin:0 0 18px;text-shadow:0 1px 2px #071a35;letter-spacing:.3px">Welcome Crown</div><div class="brand"><div class="crown">♛</div><div><h1>CROWN TEAM ATTENDANCE</h1><small>TEAM ATTENDANCE MANAGEMENT</small></div></div></header>
 <main class="wrap">
 <nav class="tabs" id="tabs"><button class="active" data-tab="dashboard">Dashboard</button><button data-tab="attendance">Attendance</button><button data-tab="leaders">Leaders</button><button data-tab="meetingTypes">Meeting Types</button><button data-tab="calendar">Calendar</button><button data-tab="reports">Reports</button></nav>
 <section class="panel active" id="dashboard">
-<div class="row"><h2>Dashboard</h2><span class="pill">PROTOTYPE · SAMPLE DATA</span></div>
+<div class="row"><h2>Dashboard</h2></div>
 <div class="grid" id="stats"></div>
 <div class="box" style="margin-top:14px"><div class="row"><h3>Recent Meetings</h3><button class="primary" onclick="showTab('attendance')">＋ Mark attendance</button></div><div id="recent"></div></div>
 </section>
@@ -68,7 +68,7 @@ $("tabs").addEventListener("click",e=>{if(e.target.dataset.tab)showTab(e.target.
 $("meetingDate").value="2026-12-28";
 function render(){renderStats();renderRecent();renderMeetingTypeSelect();renderAttendance();renderLeaders();renderMeetingTypes();renderReportOptions();renderCalendar()}
 function renderStats(){let m=data.meetings,all=m.flatMap(x=>Object.values(x.attendance)),p=all.filter(x=>x==="Present").length,a=all.filter(x=>x==="Absent").length,l=all.filter(x=>x==="Leave").length;$("stats").innerHTML=[["Total Leaders",data.leaders.length,""],["Total Meetings",m.length,"gold"],["Present Marks",p,"green"],["Absent Marks",a,""]].map(x=>`<div class="card stat"><span>${x[0]}</span><strong class="${x[2]}">${x[1]}</strong></div>`).join("")}
-function renderRecent(){$("recent").innerHTML=data.meetings.length?data.meetings.slice().reverse().slice(0,5).map(m=>`<div class="leader"><div><b>${m.type}</b><div class="muted">${m.date}${m.notes?" · "+esc(m.notes):""}</div></div><span class="pill">${Object.values(m.attendance).filter(x=>x==="Present").length} present</span></div>`).join(""):"<p class=muted>No meetings recorded yet.</p>"}
+function renderRecent(){$("recent").innerHTML=data.meetings.length?data.meetings.slice().reverse().slice(0,5).map(m=>{let values=Object.values(m.attendance||{}),p=values.filter(x=>x==="Present").length,a=values.filter(x=>x==="Absent").length,l=values.filter(x=>x==="Leave").length;return `<div class="leader"><div><b>${esc(m.type)}</b><div class="muted">${esc(m.date)}${m.notes?" · "+esc(m.notes):""}</div></div><div class="statuses" aria-label="Attendance summary"><span class="pill" style="background:#e6f4eb;color:#21663b">P: ${p}</span><span class="pill" style="background:#fbeaea;color:#9b3737">A: ${a}</span><span class="pill" style="background:#fff5dc;color:#85651c">L: ${l}</span></div></div>`}).join(""):"<p class=muted>No meetings recorded yet.</p>"}
 function renderMeetingTypeSelect(){
  let el=$("meetingType"),val=el.value;
  el.innerHTML=data.meetingTypes.map(t=>`<option value="${attr(t)}">${esc(t)}</option>`).join("");
@@ -121,7 +121,7 @@ function renderReport(){
  }).join("");
  $("report").innerHTML=`<h3>${esc(n)} — Attendance Report</h3><div class="grid"><div class="card stat"><span>Total meetings</span><strong>${ms.length}</strong></div><div class="card stat"><span>Present (P)</span><strong class="green">${p}</strong></div><div class="card stat"><span>Absent (A)</span><strong>${a}</strong></div><div class="card stat"><span>Leave (L)</span><strong class="gold">${l}</strong></div></div><div class="box" style="margin-top:14px"><h3>Attendance percentage</h3><strong style="font-size:34px;color:var(--green)">${pct}%</strong><div class="muted">${p} present out of ${ms.length} recorded meetings</div></div><div class="box" style="margin-top:14px"><h3>Attendance Calendar — Only dates with P / A / L</h3><div class="report-legend"><span class="green">P = Present</span><span style="color:#a33d3d">A = Absent</span><span class="gold">L = Leave</span></div>${calendar||'<p class="muted">No attendance records available.</p>'}</div>`;
 }
-$("reportLeader").onchange=renderReport;$("printReport").onclick=()=>{renderReport();if(window.AndroidBridge&&AndroidBridge.printPage){AndroidBridge.printPage()}else{window.print()}};
+$("reportLeader").onchange=renderReport;$("printReport").onclick=()=>{renderReport();window.print()};
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}function attr(s){return esc(s).replace(/`/g,"")}
 render();
 </script>
