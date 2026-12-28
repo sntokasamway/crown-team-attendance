@@ -347,12 +347,19 @@ function exportReportPDF(){
   h1{font-size:20px;color:#102b58;margin:0 0 12px}h2{font-size:17px;color:#102b58;margin:0 0 8px}
   .report-legend{display:flex;gap:18px;margin:8px 0 14px;font-weight:bold}
   .pmark,.p{color:#247044;font-weight:900}.amark,.a{color:#a33d3d;font-weight:900}.lmark,.l{color:#85651c;font-weight:900}
-  table{width:100%;border-collapse:collapse;table-layout:auto}th,td{border:1px solid #cbd5e1;padding:6px 5px;text-align:center;font-size:9px}
-  th{background:#eef2f7;color:#334155}th:nth-child(2),td:nth-child(2){text-align:left;min-width:125px}
+  table{width:100%;border-collapse:collapse;table-layout:fixed}
+  th,td{border:1px solid #cbd5e1;padding:5px 3px;text-align:center;font-size:9px;overflow-wrap:anywhere}
+  th{background:#eef2f7;color:#334155}
+  .calendar-table th:first-child,.calendar-table td:first-child{width:9mm!important;min-width:9mm!important;max-width:9mm!important;padding-left:1px;padding-right:1px}
+  .calendar-table th:nth-child(2),.calendar-table td:nth-child(2){width:48mm!important;min-width:48mm!important;text-align:left;padding-left:5px}
+  .calendar-table th:nth-child(n+3),.calendar-table td:nth-child(n+3){padding-left:2px;padding-right:2px}
   .pdf-only{display:table-cell!important}.pdf-summary{display:block!important;margin-top:16px;border-top:1px solid #ddd;padding-top:10px}
   .report-title{margin:0 0 8px}.calendar-table-wrap{overflow:visible!important}
   .print-note{font-size:10px;color:#64748b;margin-top:14px}
   .pdf-only{display:table-cell!important}.pdf-summary{display:block!important}
+  .calendar-table{width:100%!important;table-layout:fixed!important}
+  .calendar-table th:first-child,.calendar-table td:first-child{width:9mm!important;min-width:9mm!important;max-width:9mm!important}
+  .calendar-table th:nth-child(2),.calendar-table td:nth-child(2){width:48mm!important;min-width:48mm!important}
   tr{break-inside:avoid;page-break-inside:avoid}
   </style></head><body><h1>CROWN TEAM ATTENDANCE</h1>${reportHTML}<p class="print-note">WITH GOD EVERYTHING IS POSSIBLE</p>
   <script>window.onload=()=>setTimeout(()=>{window.focus();window.print()},900);<\/script>
