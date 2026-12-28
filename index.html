@@ -45,10 +45,6 @@ table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line);font-size:14px}
 th{color:var(--muted);font-size:12px;text-transform:uppercase}
 .pill{display:inline-block;border-radius:99px;padding:4px 9px;font-size:12px;font-weight:800;background:#edf2fa;color:var(--blue)}
-.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.day{background:#f6f8fb;border-radius:8px;min-height:45px;padding:8px;text-align:center}
-.day.has{background:#f8edc9;color:#624b10;font-weight:850;border:1px solid var(--gold)}
-.day.head{background:transparent;min-height:20px;color:var(--muted);font-size:12px;font-weight:800}
 footer{text-align:center;background:var(--navy);color:#e8d38d;font-weight:900;letter-spacing:1px;padding:14px;margin-top:28px}
 .report-month{margin-top:16px;page-break-inside:avoid}
 .report-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -58,10 +54,19 @@ footer{text-align:center;background:var(--navy);color:#e8d38d;font-weight:900;le
 .mark.P{color:#247044}.mark.A{color:#a33d3d}.mark.L{color:#85651c}
 .report-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:12px;font-weight:800}
 @media print{
- body{background:white}.tabs,header,footer,#reports>.box>.row,#reports>.box>p{display:none!important}
- .wrap{margin:0;padding:0;max-width:none}.panel{display:none!important}
- #reports{display:block!important}#reports h2{margin-bottom:10px}
- .box{box-shadow:none;border:0;padding:0}.report-month{break-inside:avoid}
+ body{background:white}
+ .tabs,header,footer,#reports>.box>.row,#reports>.box>p{display:none!important}
+ .wrap{margin:0;padding:0;max-width:none}
+ .panel{display:none!important}
+ #reports{display:block!important}
+ #reports h2{margin-bottom:10px}
+ #reports>.box{box-shadow:none;border:0;padding:0}
+ #report{display:block!important}
+ .leader-report{display:block!important;break-after:page;page-break-after:always}
+ .leader-report:last-child{break-after:auto;page-break-after:auto}
+ .leader-report .box{break-inside:avoid;page-break-inside:avoid}
+ .leader-report .grid{grid-template-columns:repeat(2,1fr)}
+ .report-month{break-inside:avoid}
  .report-day{min-height:48px}
 }
 @media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.wrap{margin:14px auto}.card,.box{padding:14px}h1{font-size:18px}}
@@ -79,14 +84,15 @@ footer{text-align:center;background:var(--navy);color:#e8d38d;font-weight:900;le
 <button data-tab="attendance">Attendance</button>
 <button data-tab="leaders">Leaders</button>
 <button data-tab="meetingTypes">Meeting Types</button>
-<button data-tab="calendar">Calendar</button>
 <button data-tab="reports">Reports</button>
 </nav>
+
 <section class="panel active" id="dashboard">
 <div class="row"><h2>Dashboard</h2></div>
 <div class="grid" id="stats"></div>
 <div class="box" style="margin-top:14px"><div class="row"><h3>Recent Meetings</h3><button class="primary" onclick="showTab('attendance')">＋ Mark attendance</button></div><div id="recent"></div></div>
 </section>
+
 <section class="panel" id="attendance">
 <h2>Create / Mark Meeting</h2><div class="box">
 <div class="row"><div class="field"><label>Meeting type</label><select id="meetingType"></select></div><div class="field"><label>Meeting date</label><input id="meetingDate" type="date"></div></div>
@@ -94,30 +100,29 @@ footer{text-align:center;background:var(--navy);color:#e8d38d;font-weight:900;le
 <h3 style="margin-top:18px">Leader attendance</h3><div id="attendanceList"></div>
 <div class="row" style="margin-top:16px"><span class="muted">Select Present, Absent or Leave for each leader.</span><button class="primary" id="saveMeeting">Save meeting</button></div>
 </div></section>
+
 <section class="panel" id="leaders">
 <h2>Manage Team Leaders</h2><div class="box">
 <div class="row"><div class="field"><label>Leader name</label><input id="newLeader" placeholder="Enter leader name"></div><button class="primary" id="addLeader">＋ Add leader</button></div>
 <div id="leaderList"></div>
 </div></section>
+
 <section class="panel" id="meetingTypes">
 <h2>Manage Meeting Types</h2><div class="box">
 <p class="muted">Add, rename or delete meeting categories. Deleting a type will not remove previously saved meeting records.</p>
 <div class="row"><div class="field"><label>New meeting type</label><input id="newMeetingType" placeholder="e.g. Training Meeting"></div><button class="primary" id="addMeetingType">＋ Add meeting type</button></div>
 <div id="meetingTypeList"></div>
 </div></section>
-<section class="panel" id="calendar">
-<h2>Meeting Calendar</h2><div class="box">
-<div class="row"><button class="secondary" id="prevMonth">← Previous</button><h3 id="monthTitle"></h3><button class="secondary" id="nextMonth">Next →</button></div>
-<div class="calendar" id="calendarGrid" style="margin-top:14px"></div>
-<p class="muted">Gold dates indicate a saved meeting. Select a date to view its meetings.</p><div id="dateMeetings"></div>
-</div></section>
+
 <section class="panel" id="reports">
 <h2>Leader-wise Report</h2><div class="box">
 <div class="row"><div class="field"><label>Select leader</label><select id="reportLeader"></select></div><button class="primary" id="printReport">Print / Save PDF</button></div>
-<div id="report"></div><p class="muted">Attendance percentage = Present ÷ total recorded meetings × 100. Leave is counted separately.</p>
+<div id="report"></div>
+<p class="muted">Attendance percentage = Present ÷ total recorded meetings × 100. Leave is counted separately.</p>
 </div></section>
 </main>
 <footer>WITH GOD EVERYTHING IS POSSIBLE</footer>
+
 <script>
 const defaultLeaders=["SN Aarti Tokas","Poonam Sanjeev","Tanushree Pratyush","Manoj Anuradha","Kulwanti Vikas","Santosh","Mukesh Amita","Yogesh Shobha Sharma","Madhuri Rawat","Ashu Jain","Sonu Meena Pant","Poonam Mann","Karun Mala"];
 const initial={leaders:defaultLeaders,meetingTypes:["Open Meeting","GFP Meeting"],meetings:[]};
@@ -132,36 +137,44 @@ if(Array.isArray(data.leaders)&&oldDemoLeaders.some(n=>data.leaders.includes(n))
 if(!Array.isArray(data.meetingTypes))data.meetingTypes=["Open Meeting","GFP Meeting"];
 if(!Array.isArray(data.meetings))data.meetings=[];
 data.meetings.forEach(m=>{if(m.type&&!data.meetingTypes.includes(m.type))data.meetingTypes.push(m.type)});
-let selected={},calDate=new Date();
+let selected={};
 const $=id=>document.getElementById(id);
+
 function persist(){localStorage.setItem("crownPrototypeData",JSON.stringify(data));render()}
+
 function showTab(t){
  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===t));
- if(t==="calendar")renderCalendar();if(t==="reports")renderReport();
+ if(t==="reports")renderReport();
 }
+
 $("tabs").addEventListener("click",e=>{if(e.target.dataset.tab)showTab(e.target.dataset.tab)});
 $("meetingDate").value=new Date().toISOString().slice(0,10);
+
 function render(){
  renderStats();renderRecent();renderMeetingTypeSelect();renderAttendance();
- renderLeaders();renderMeetingTypes();renderReportOptions();renderCalendar();
+ renderLeaders();renderMeetingTypes();renderReportOptions();
 }
+
 function renderStats(){
  let m=data.meetings,all=m.flatMap(x=>Object.values(x.attendance||{}));
  let p=all.filter(x=>x==="Present").length,a=all.filter(x=>x==="Absent").length,l=all.filter(x=>x==="Leave").length;
  $("stats").innerHTML=[["Total Leaders",data.leaders.length,""],["Total Meetings",m.length,"gold"],["Present Marks",p,"green"],["Absent Marks",a,""]].map(x=>`<div class="card stat"><span>${x[0]}</span><strong class="${x[2]}">${x[1]}</strong></div>`).join("");
 }
+
 function renderRecent(){
  $("recent").innerHTML=data.meetings.length?data.meetings.slice().reverse().slice(0,5).map(m=>{
  let values=Object.values(m.attendance||{}),p=values.filter(x=>x==="Present").length,a=values.filter(x=>x==="Absent").length,l=values.filter(x=>x==="Leave").length;
  return `<div class="leader"><div><b>${esc(m.type)}</b><div class="muted">${esc(m.date)}</div></div><div class="statuses"><span class="pill">P: ${p}</span><span class="pill">A: ${a}</span><span class="pill">L: ${l}</span></div></div>`;
  }).join(""):"<p class=muted>No meetings recorded yet.</p>";
 }
+
 function renderMeetingTypeSelect(){
  let el=$("meetingType"),val=el.value;
  el.innerHTML=data.meetingTypes.map(t=>`<option value="${attr(t)}">${esc(t)}</option>`).join("");
  if(data.meetingTypes.includes(val))el.value=val;
 }
+
 function renderMeetingTypes(){
  $("meetingTypeList").innerHTML=data.meetingTypes.map((t,i)=>`<div class="leader"><b>${esc(t)}</b><div><button class="secondary" data-edit-type="${i}">Edit</button> <button class="secondary danger" data-delete-type="${i}">Delete</button></div></div>`).join("");
  $("meetingTypeList").querySelectorAll("[data-edit-type]").forEach(b=>b.onclick=()=>{
@@ -175,11 +188,13 @@ function renderMeetingTypes(){
  if(confirm("Delete meeting type "+t+"?")){data.meetingTypes.splice(i,1);persist()}
  });
 }
+
 $("addMeetingType").onclick=()=>{
  let t=$("newMeetingType").value.trim();if(!t)return alert("Enter meeting type");
  if(data.meetingTypes.some(x=>x.toLowerCase()===t.toLowerCase()))return alert("Already exists");
  data.meetingTypes.push(t);$("newMeetingType").value="";persist();
 };
+
 function renderAttendance(){
  $("attendanceList").innerHTML=data.leaders.map(n=>{
  let s=selected[n]||"Present";
@@ -187,6 +202,7 @@ function renderAttendance(){
  }).join("")||"<p class=muted>Add leaders first.</p>";
  $("attendanceList").querySelectorAll("button").forEach(b=>b.onclick=()=>{selected[b.dataset.name]=b.dataset.status;renderAttendance()});
 }
+
 $("saveMeeting").onclick=()=>{
  let date=$("meetingDate").value;if(!date)return alert("Please select a date.");
  if(!data.leaders.length)return alert("Add at least one leader.");
@@ -197,6 +213,7 @@ $("saveMeeting").onclick=()=>{
  if(idx>=0){if(!confirm("This meeting already exists on this date. Replace attendance?"))return;data.meetings[idx]=record}else data.meetings.push(record);
  selected={};$("meetingNotes").value="";persist();alert("Meeting saved on this device.");
 };
+
 function renderLeaders(){
  $("leaderList").innerHTML=data.leaders.map((n,i)=>`
  <div class="leader">
@@ -205,6 +222,7 @@ function renderLeaders(){
  <button type="button" class="secondary" data-edit-leader="${i}">Edit</button>
  <button type="button" class="secondary danger" data-delete-leader="${i}">Delete</button>
  </div></div>`).join("")||"<p class=muted>No leaders yet.</p>";
+
  $("leaderList").querySelectorAll("[data-edit-leader]").forEach(b=>b.onclick=()=>{
  let i=Number(b.dataset.editLeader),old=data.leaders[i],next=prompt("Edit leader name:",old);
  if(next===null)return;next=next.trim();
@@ -215,6 +233,7 @@ function renderLeaders(){
  if(selected[old]){selected[next]=selected[old];delete selected[old]}
  persist();
  });
+
  $("leaderList").querySelectorAll("[data-delete-leader]").forEach(b=>b.onclick=()=>{
  let i=Number(b.dataset.deleteLeader),n=data.leaders[i];
  if(confirm("Delete "+n+" and their attendance history?")){
@@ -222,56 +241,44 @@ function renderLeaders(){
  }
  });
 }
+
 $("addLeader").onclick=()=>{
  let n=$("newLeader").value.trim();if(!n)return alert("Enter leader name.");
  if(data.leaders.some(x=>x.toLowerCase()===n.toLowerCase()))return alert("Leader already exists.");
  data.leaders.push(n);$("newLeader").value="";persist();
 };
-function renderCalendar(){
- let y=calDate.getFullYear(),mo=calDate.getMonth(),first=new Date(y,mo,1).getDay(),days=new Date(y,mo+1,0).getDate();
- $("monthTitle").textContent=calDate.toLocaleString("en",{month:"long",year:"numeric"});
- let headers=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>`<div class="day head">${d}</div>`).join("");
- let cells=Array(first).fill("<div></div>").join("");
- for(let d=1;d<=days;d++){
- let key=`${y}-${String(mo+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
- let has=data.meetings.some(m=>m.date===key);
- cells+=`<button class="day ${has?"has":""}" data-date="${key}">${d}</button>`;
- }
- $("calendarGrid").innerHTML=headers+cells;
- $("calendarGrid").querySelectorAll("button").forEach(b=>b.onclick=()=>{
- let ms=data.meetings.filter(m=>m.date===b.dataset.date);
- $("dateMeetings").innerHTML=`<h3>${b.dataset.date}</h3>`+(ms.length?ms.map(m=>{
- let v=Object.values(m.attendance||{});
- return `<p><b>${esc(m.type)}</b> — P:${v.filter(x=>x==="Present").length} A:${v.filter(x=>x==="Absent").length} L:${v.filter(x=>x==="Leave").length}</p>`;
- }).join(""):"<p class=muted>No meeting on this date.</p>");
- });
-}
-$("prevMonth").onclick=()=>{calDate.setMonth(calDate.getMonth()-1);renderCalendar()};
-$("nextMonth").onclick=()=>{calDate.setMonth(calDate.getMonth()+1);renderCalendar()};
+
 function renderReportOptions(){
- let val=$("reportLeader").value;
- $("reportLeader").innerHTML=data.leaders.map(n=>`<option value="${attr(n)}">${esc(n)}</option>`).join("");
- if(data.leaders.includes(val))$("reportLeader").value=val;
+ const el=$("reportLeader");
+ const oldValue=el.value;
+ el.innerHTML=
+ `<option value="__ALL__">All Leaders Data</option>`+
+ data.leaders.map(n=>`<option value="${attr(n)}">${esc(n)}</option>`).join("");
+ el.value=data.leaders.includes(oldValue)?oldValue:"__ALL__";
+ if(!el.value)el.value="__ALL__";
 }
-function renderReport(){
- let n=$("reportLeader").value;
- if(!n){$("report").innerHTML="<p class=muted>Add a leader to see report.</p>";return}
+
+function buildOneLeaderReport(n){
  let ms=data.meetings.filter(m=>m.attendance&&m.attendance[n]).slice().sort((x,y)=>x.date.localeCompare(y.date));
  let p=ms.filter(m=>m.attendance[n]==="Present").length;
  let a=ms.filter(m=>m.attendance[n]==="Absent").length;
  let l=ms.filter(m=>m.attendance[n]==="Leave").length;
  let pct=ms.length?Math.round(p/ms.length*100):0;
  let months=[...new Set(ms.map(m=>m.date.slice(0,7)))];
+
  let calendar=months.map(month=>{
- let [yy,mm]=month.split("-").map(Number);
- let attended=ms.filter(m=>m.date.startsWith(month));
- let cells=attended.map(m=>{
- let day=Number(m.date.slice(8,10)),code={Present:"P",Absent:"A",Leave:"L"}[m.attendance[n]];
- return `<div class="report-day"><div class="num">${day}</div><div class="mark ${code}">${code}</div></div>`;
+  let [yy,mm]=month.split("-").map(Number);
+  let records=ms.filter(m=>m.date.startsWith(month));
+  let cells=records.map(m=>{
+   let day=Number(m.date.slice(8,10));
+   let code={Present:"P",Absent:"A",Leave:"L"}[m.attendance[n]];
+   return `<div class="report-day"><div class="num">${day} ${new Date(yy,mm-1,day).toLocaleString("en",{weekday:"short"})}</div><div class="mark ${code}">${code}</div></div>`;
+  }).join("");
+  return `<div class="report-month"><h3>${new Date(yy,mm-1,1).toLocaleString("en",{month:"long",year:"numeric"})}</h3><div class="report-calendar">${cells}</div></div>`;
  }).join("");
- return `<div class="report-month"><h3>${new Date(yy,mm-1,1).toLocaleString("en",{month:"long",year:"numeric"})}</h3><div class="report-calendar">${cells}</div></div>`;
- }).join("");
- $("report").innerHTML=`<h3>${esc(n)} — Attendance Report</h3>
+
+ return `<div class="leader-report">
+ <h2>${esc(n)} — Attendance Report</h2>
  <div class="grid">
  <div class="card stat"><span>Total meetings</span><strong>${ms.length}</strong></div>
  <div class="card stat"><span>Present (P)</span><strong class="green">${p}</strong></div>
@@ -279,140 +286,29 @@ function renderReport(){
  <div class="card stat"><span>Leave (L)</span><strong class="gold">${l}</strong></div>
  </div>
  <div class="box" style="margin-top:14px"><h3>Attendance percentage</h3><strong style="font-size:34px;color:var(--green)">${pct}%</strong></div>
- <div class="box" style="margin-top:14px"><h3>Attendance Calendar — Only dates with P / A / L</h3>
- <div class="report-legend"><span class="green">P = Present</span><span style="color:#a33d3d">A = Absent</span><span class="gold">L = Leave</span></div>${calendar||'<p class="muted">No attendance records available.</p>'}
- </div>`;
+ <div class="box" style="margin-top:14px">
+ <h3>Attendance Calendar — P / A / L</h3>
+ <div class="report-legend"><span class="green">P = Present</span><span style="color:#a33d3d">A = Absent</span><span class="gold">L = Leave</span></div>
+ ${calendar||'<p class="muted">No attendance records.</p>'}
+ </div></div>`;
 }
 
-function renderReportOptions() {
-  const el = $("reportLeader");
-  const oldValue = el.value;
-
-  el.innerHTML =
-    `<option value="__ALL__">All Leaders Data</option>` +
-    data.leaders.map(n =>
-      `<option value="${attr(n)}">${esc(n)}</option>`
-    ).join("");
-
-  el.value = data.leaders.includes(oldValue)
-    ? oldValue
-    : "__ALL__";
-
-  if (!el.value) el.value = "__ALL__";
+function renderReport(){
+ const selected=$("reportLeader").value;
+ if(!data.leaders.length){$("report").innerHTML="<p>No leaders added yet.</p>";return;}
+ if(selected==="__ALL__"){
+  $("report").innerHTML=`<h2>All Leaders — Complete Attendance Report</h2>`+data.leaders.map(n=>buildOneLeaderReport(n)).join("");
+ }else{
+  $("report").innerHTML=buildOneLeaderReport(selected);
+ }
 }
 
-function buildOneLeaderReport(n) {
-  let ms = data.meetings
-    .filter(m => m.attendance && m.attendance[n])
-    .slice()
-    .sort((x, y) => x.date.localeCompare(y.date));
+$("reportLeader").onchange=renderReport;
+$("printReport").onclick=()=>{renderReport();window.print()};
 
-  let p = ms.filter(m => m.attendance[n] === "Present").length;
-  let a = ms.filter(m => m.attendance[n] === "Absent").length;
-  let l = ms.filter(m => m.attendance[n] === "Leave").length;
-  let pct = ms.length ? Math.round(p / ms.length * 100) : 0;
-
-  let months = [...new Set(ms.map(m => m.date.slice(0, 7)))];
-
-  let calendar = months.map(month => {
-    let [yy, mm] = month.split("-").map(Number);
-
-    let records = ms.filter(m => m.date.startsWith(month));
-
-    let cells = records.map(m => {
-      let day = Number(m.date.slice(8, 10));
-      let code = {
-        Present: "P",
-        Absent: "A",
-        Leave: "L"
-      }[m.attendance[n]];
-
-      return `<div class="report-day">
-        <div class="num">${day} ${new Date(yy, mm - 1, day)
-          .toLocaleString("en", {weekday:"short"})}</div>
-        <div class="mark">${code}</div>
-      </div>`;
-    }).join("");
-
-    return `<div class="report-month">
-      <h3>${new Date(yy, mm - 1, 1)
-        .toLocaleString("en", {month:"long",year:"numeric"})}</h3>
-      <div class="report-calendar">${cells}</div>
-    </div>`;
-  }).join("");
-
-  return `<div class="leader-report">
-    <h2>${esc(n)} — Attendance Report</h2>
-
-    <div class="grid">
-      <div class="card stat">
-        <span>Total meetings</span><strong>${ms.length}</strong>
-      </div>
-      <div class="card stat">
-        <span>Present (P)</span><strong class="green">${p}</strong>
-      </div>
-      <div class="card stat">
-        <span>Absent (A)</span><strong>${a}</strong>
-      </div>
-      <div class="card stat">
-        <span>Leave (L)</span><strong class="gold">${l}</strong>
-      </div>
-    </div>
-
-    <div class="box" style="margin-top:14px">
-      <h3>Attendance percentage</h3>
-      <strong style="font-size:34px;color:var(--green)">${pct}%</strong>
-    </div>
-
-    <div class="box" style="margin-top:14px">
-      <h3>Attendance Calendar — P / A / L</h3>
-      <div class="report-legend">
-        <span class="green">P = Present</span>
-        <span style="color:#a33d3d">A = Absent</span>
-        <span class="gold">L = Leave</span>
-      </div>
-      ${calendar || '<p class="muted">No attendance records.</p>'}
-    </div>
-  </div>`;
-}
-
-function renderReport() {
-  const selected = $("reportLeader").value;
-
-  if (!data.leaders.length) {
-    $("report").innerHTML = "<p>No leaders added yet.</p>";
-    return;
-  }
-
-  if (selected === "__ALL__") {
-    $("report").innerHTML =
-      `<h2>All Leaders — Complete Attendance Report</h2>` +
-      data.leaders.map(n => buildOneLeaderReport(n)).join("");
-  } else {
-    $("report").innerHTML = buildOneLeaderReport(selected);
-  }
-}
-
-$("reportLeader").onchange = renderReport;
-
-$("printReport").onclick = () => {
-  renderReport();
-  window.print();
-};
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function attr(s){return esc(s).replace(/`/g,"")}
 render();
 </script>
 </body>
 </html>
-@media print {
-  .leader-report {
-    break-after: page;
-    page-break-after: always;
-  }
-
-  .leader-report:last-child {
-    break-after: auto;
-    page-break-after: auto;
-  }
-}
