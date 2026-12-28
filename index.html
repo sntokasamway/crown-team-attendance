@@ -341,76 +341,81 @@ function formatDate(date){const [y,m,d]=date.split("-").map(Number);return `${St
 
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function attr(s){return esc(s).replace(/`/g,"")}
-// Export the complete selected report through the browser PDF print service.
+// Show the PDF report inside the same app page. This avoids Android tab/window
+// restrictions and makes the Close control reliably return to the Reports page.
 function exportReportPDF(){
   renderReport();
   const reportHTML=$("report").innerHTML;
-  const heading=$("reportLeader").value==="__ALL__"?"All Leaders Attendance Report":$("reportLeader").selectedOptions[0]?.textContent+" Attendance Report";
-  const win=window.open("","_blank");
-  if(!win){alert("Pop-up blocked. Allow pop-ups for this site, then tap Download / Save PDF again.");return;}
-  win.document.open();
-  win.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(heading)}</title>
-  <style>
-  @page{size:A4 landscape;margin:10mm}
-  *{box-sizing:border-box}body{font:12px/1.4 Arial,sans-serif;color:#17243a;margin:0}
-  .pdf-toolbar{position:sticky;top:0;display:flex;gap:10px;align-items:center;padding:10px 12px;margin:14px 0 14px;background:#102b58;color:#fff;z-index:10;border-radius:0 0 10px 10px;min-height:46px}
-  .pdf-toolbar button{border:0;border-radius:7px;padding:8px 12px;font-size:18px;line-height:1;font-weight:900;background:#d8b75c;color:#102b58;margin-left:auto;cursor:pointer}
-  @media print{.pdf-toolbar{display:none!important}}
-  h1{font-size:20px;color:#102b58;margin:0 0 12px}h2{font-size:17px;color:#102b58;margin:0 0 8px}
-  .report-legend{display:flex;gap:18px;margin:8px 0 14px;font-weight:bold}
-  .pmark,.p{color:#247044;font-weight:900}.amark,.a{color:#a33d3d;font-weight:900}.lmark,.l{color:#85651c;font-weight:900}
-  table{width:100%;border-collapse:collapse;table-layout:fixed}
-  th,td{border:1px solid #cbd5e1;padding:5px 3px;text-align:center;font-size:9px;overflow-wrap:anywhere}
-  th{background:#eef2f7;color:#334155}
-  .calendar-table th:first-child,.calendar-table td:first-child{width:9mm!important;min-width:9mm!important;max-width:9mm!important;padding-left:1px;padding-right:1px}
-  .calendar-table th:nth-child(2),.calendar-table td:nth-child(2){width:48mm!important;min-width:48mm!important;text-align:left;padding-left:5px}
-  .calendar-table th:nth-child(n+3),.calendar-table td:nth-child(n+3){padding-left:2px;padding-right:2px}
-  .pdf-only{display:table-cell!important}.pdf-summary{display:block!important;margin-top:16px;border-top:1px solid #ddd;padding-top:10px}
-  tfoot.pdf-only{display:table-footer-group!important}
-  tfoot.pdf-only tr{display:table-row!important}
-  tfoot.pdf-only th{display:table-cell!important;vertical-align:middle;white-space:nowrap;padding:7px 4px}
-  .report-title{margin:0 0 8px}.calendar-table-wrap{overflow:visible!important}
-  .print-note{font-size:10px;color:#64748b;margin-top:14px}
-  .pdf-only{display:table-cell!important}.pdf-summary{display:block!important}
-  tfoot.pdf-only{display:table-footer-group!important}
-  tfoot.pdf-only tr{display:table-row!important}
-  tfoot.pdf-only th{display:table-cell!important;vertical-align:middle;white-space:nowrap;padding:7px 4px}
-  .calendar-table{width:100%!important;table-layout:fixed!important}
-  .calendar-table th:first-child,.calendar-table td:first-child{width:9mm!important;min-width:9mm!important;max-width:9mm!important}
-  .calendar-table th:nth-child(2),.calendar-table td:nth-child(2){width:48mm!important;min-width:48mm!important}
-  tr{break-inside:avoid;page-break-inside:avoid}
-  </style></head><body>
-  <div class="pdf-toolbar"><span>PDF Report</span><button class="pdf-close" aria-label="Close PDF and return to app" title="Close PDF" onclick="closePdfView()">✕</button></div>
-  <h1>CROWN TEAM ATTENDANCE</h1>${reportHTML}<p class="print-note">WITH GOD EVERYTHING IS POSSIBLE</p>
-  <script>
-  const returnToAppUrl = (() => {
-    try {
-      if (window.opener && !window.opener.closed) return window.opener.location.href;
-    } catch(e) {}
-    return document.referrer || "/";
-  })();
-  function closePdfView(){
-    // The report was opened from the app. Close this report tab and reveal
-    // the still-open app tab, preserving its Reports page and selected leader.
-    try {
-      if (window.opener && !window.opener.closed) {
-        window.opener.focus();
-        window.close();
-        setTimeout(() => {
-          if (!window.closed) window.location.replace(returnToAppUrl);
-        }, 250);
-        return;
-      }
-    } catch(e) {}
-    try { window.close(); } catch(e) {}
-    setTimeout(() => {
-      if (!window.closed) window.location.replace(returnToAppUrl);
-    }, 250);
-  }
-  window.onload=()=>setTimeout(()=>{window.focus();window.print()},900);
-  <\/script>
-  </body></html>`);
-  win.document.close();
+  const old=document.getElementById("pdfReportOverlay");
+  if(old)old.remove();
+
+  const overlay=document.createElement("section");
+  overlay.id="pdfReportOverlay";
+  overlay.innerHTML=`
+    <div class="pdf-toolbar">
+      <button type="button" id="downloadPdfReport" class="pdf-download" aria-label="Download PDF" title="Download PDF">⬇ Download PDF</button>
+      <span>PDF Report</span>
+      <button type="button" id="closePdfReport" class="pdf-close" aria-label="Close PDF and return to Reports" title="Close PDF">✕</button>
+    </div>
+    <div class="pdf-report-content">
+      <h1>CROWN TEAM ATTENDANCE</h1>
+      ${reportHTML}
+      <p class="print-note">WITH GOD EVERYTHING IS POSSIBLE</p>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  const style=document.createElement("style");
+  style.id="pdfReportOverlayStyle";
+  style.textContent=`
+    #pdfReportOverlay{position:fixed;inset:0;z-index:99999;overflow:auto;background:#fff;color:#17243a;font:12px/1.4 Arial,sans-serif;padding:0 0 24px}
+    #pdfReportOverlay .pdf-toolbar{position:sticky;top:0;display:flex;align-items:center;gap:10px;min-height:58px;padding:10px 18px;margin:0 0 16px;background:#102b58;color:#fff;z-index:2}
+    #pdfReportOverlay .pdf-toolbar button{border:0;border-radius:9px;min-height:42px;background:#d8b75c;color:#102b58;font-size:17px;font-weight:900;line-height:1;cursor:pointer;touch-action:manipulation;padding:8px 13px}
+    #pdfReportOverlay .pdf-toolbar .pdf-download{margin-right:auto;font-size:14px}
+    #pdfReportOverlay .pdf-toolbar .pdf-close{margin-left:auto;width:48px;padding:6px;font-size:25px}
+    #pdfReportOverlay .pdf-report-content{padding:0 12px 18px}
+    #pdfReportOverlay h1{font-size:20px;color:#102b58;margin:0 0 18px}
+    #pdfReportOverlay .report-title{font-size:17px;color:#102b58;margin:0 0 8px}
+    #pdfReportOverlay .report-legend{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 14px;font-weight:bold}
+    #pdfReportOverlay .pmark{color:#247044;font-weight:900}
+    #pdfReportOverlay .amark{color:#a33d3d;font-weight:900}
+    #pdfReportOverlay .lmark{color:#85651c;font-weight:900}
+    #pdfReportOverlay table{width:100%;border-collapse:collapse;table-layout:fixed}
+    #pdfReportOverlay th,#pdfReportOverlay td{border:1px solid #cbd5e1;padding:6px 3px;text-align:center;font-size:10px;overflow-wrap:anywhere}
+    #pdfReportOverlay th{background:#eef2f7;color:#334155}
+    #pdfReportOverlay .calendar-table th:first-child,#pdfReportOverlay .calendar-table td:first-child{width:9mm!important;min-width:9mm!important;max-width:9mm!important;padding-left:1px;padding-right:1px}
+    #pdfReportOverlay .calendar-table th:nth-child(2),#pdfReportOverlay .calendar-table td:nth-child(2){width:48mm!important;min-width:48mm!important;text-align:left;padding-left:5px}
+    #pdfReportOverlay .calendar-table th:nth-child(n+3),#pdfReportOverlay .calendar-table td:nth-child(n+3){padding-left:2px;padding-right:2px}
+    #pdfReportOverlay .pdf-only{display:table-cell!important}
+    #pdfReportOverlay tfoot.pdf-only{display:table-footer-group!important}
+    #pdfReportOverlay tfoot.pdf-only tr{display:table-row!important}
+    #pdfReportOverlay tfoot.pdf-only th{display:table-cell!important;vertical-align:middle;white-space:nowrap;padding:7px 4px}
+    #pdfReportOverlay .calendar-table-wrap{overflow:visible!important}
+    #pdfReportOverlay .pdf-summary{display:block!important;margin-top:16px;border-top:1px solid #ddd;padding-top:10px}
+    #pdfReportOverlay .print-note{font-size:10px;color:#64748b;margin-top:14px}
+    @media print{
+      @page{size:A4 landscape;margin:10mm}
+      body>*{display:none!important}
+      #pdfReportOverlay{display:block!important;position:static!important;inset:auto!important;overflow:visible!important;padding:0!important;background:#fff!important}
+      #pdfReportOverlay .pdf-toolbar{display:none!important}
+      #pdfReportOverlay .pdf-report-content{padding:0!important}
+      #pdfReportOverlay .calendar-table{width:100%!important;table-layout:fixed!important}
+      #pdfReportOverlay .calendar-table th:first-child,#pdfReportOverlay .calendar-table td:first-child{width:9mm!important;min-width:9mm!important;max-width:9mm!important}
+      #pdfReportOverlay .calendar-table th:nth-child(2),#pdfReportOverlay .calendar-table td:nth-child(2){width:48mm!important;min-width:48mm!important}
+      #pdfReportOverlay tr{break-inside:avoid;page-break-inside:avoid}
+    }`;
+  document.head.appendChild(style);
+
+  document.getElementById("closePdfReport").addEventListener("click",()=>{
+    document.getElementById("pdfReportOverlay")?.remove();
+    document.getElementById("pdfReportOverlayStyle")?.remove();
+    // The underlying Reports page was never navigated away from.
+    document.getElementById("reports")?.scrollIntoView({block:"start"});
+  });
+
+  document.getElementById("downloadPdfReport").addEventListener("click",()=>{
+    // Opens the Android/Chrome print sheet; choose "Save as PDF" to store it on the phone.
+    window.print();
+  });
 }
 $("printReport").addEventListener("click",exportReportPDF);
 
